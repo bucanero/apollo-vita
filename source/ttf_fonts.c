@@ -370,9 +370,8 @@ static void flush_glyphs(void)
 
 static void queue_glyph(int slot, float x, float y, float w, float h, u32 rgba)
 {
-    // black (shadows) when the color's RGB is 0, white otherwise
-    u8 c = (rgba & 0xFFFFFF00) ? 0xFF : 0;
-    SDL_Color color = { c, c, c, RGBA_A(rgba) };
+    // the glyphs are white: the vertex colour gives the text its colour
+    SDL_Color color = { RGBA_R(rgba), RGBA_G(rgba), RGBA_B(rgba), RGBA_A(rgba) };
     // half a texel in, so nearest sampling at the edges never reads the next slot
     float u0 = ((slot % ATLAS_COLS) * TEX_SZ + 0.5f) / ATLAS_W;
     float v0 = ((slot / ATLAS_COLS) * TEX_SZ + 0.5f) / ATLAS_H;
@@ -406,10 +405,8 @@ static void DrawTextBox_ttf(SDL_Texture* bitmap, float x, float y, float z, floa
         .h = h,
     };
 
-    // black (shadows) when the color's RGB is 0, white otherwise
-    u8 c = (rgba & 0xFFFFFF00) ? 0xFF : 0;
-
-    SDL_SetTextureColorMod(bitmap, c, c, c);
+    // the glyph is white: the colour mod gives the text its colour
+    SDL_SetTextureColorMod(bitmap, RGBA_R(rgba), RGBA_G(rgba), RGBA_B(rgba));
     SDL_SetTextureAlphaMod(bitmap, RGBA_A(rgba));
     SDL_RenderCopyF(renderer, bitmap, NULL, &dest);
 }
