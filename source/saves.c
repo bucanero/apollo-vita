@@ -748,6 +748,12 @@ int ReadCodes(save_entry_t * save)
 	else
 		addVitaCommands(save);
 
+	// PS1 Classic folder (CONFIG.BIN + SCEVMC*.VMP): the PS1 patch codes target
+	// save files inside the memory card, so they're only offered on the
+	// "(MemCard)" entries
+	if (save->flags & SAVE_FLAG_PS1)
+		goto skip_end;
+
 	snprintf(filePath, sizeof(filePath), APOLLO_DATA_PATH "%s.savepatch", save->title_id);
 	if ((buffer = readTextFile(filePath)) == NULL)
 		goto skip_end;
