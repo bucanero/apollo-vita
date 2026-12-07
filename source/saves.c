@@ -748,6 +748,12 @@ int ReadCodes(save_entry_t * save)
 	else
 		addVitaCommands(save);
 
+	// PS1 Classic folder (CONFIG.BIN + SCEVMC*.VMP): the PS1 patch codes target
+	// save files inside the memory card, so they're only offered on the
+	// "(MemCard)" entries
+	if (save->flags & SAVE_FLAG_PS1)
+		goto skip_end;
+
 	snprintf(filePath, sizeof(filePath), APOLLO_DATA_PATH "%s.savepatch", save->title_id);
 	if ((buffer = readTextFile(filePath)) == NULL)
 		goto skip_end;
@@ -2030,6 +2036,18 @@ const char * online_filter_name(int filter)
 }
 
 // Only the filtered platforms are downloaded
+// A URL to show on screen: "ftp://user:pass@host/" without the user and password
+const char* url_to_display(const char* url, char* buf, size_t size)
+{
+	const char *scheme = strstr(url, "://"), *at;
+
+	if (!scheme || (at = strchr(scheme + 3, '@')) == NULL || (strchr(scheme + 3, '/') && strchr(scheme + 3, '/') < at))
+		return url;
+
+	snprintf(buf, size, "%.*s%s", (int)(scheme + 3 - url), url, at + 1);
+	return buf;
+}
+
 list_t * ReadOnlineListFiltered(const char* urlPath, int filter)
 {
 	char url[256];
@@ -2375,10 +2393,12 @@ int get_save_details(const save_entry_t* save, char **details)
 
 	if (save->flags & SAVE_FLAG_ONLINE)
 	{
+		char url[256];
+
 		asprintf(details, "%s\n----- Online Database -----\n"
 			"Game: %s\n"
 			"Title ID: %s\n",
-			save->path,
+			url_to_display(save->path, url, sizeof(url)),
 			save->name,
 			save->title_id);
 		return 1;
