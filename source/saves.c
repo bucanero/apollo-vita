@@ -748,6 +748,12 @@ int ReadCodes(save_entry_t * save)
 	else
 		addVitaCommands(save);
 
+	// PS1 Classic folder (CONFIG.BIN + SCEVMC*.VMP): the PS1 patch codes target
+	// save files inside the memory card, so they're only offered on the
+	// "(MemCard)" entries
+	if (save->flags & SAVE_FLAG_PS1)
+		goto skip_end;
+
 	snprintf(filePath, sizeof(filePath), APOLLO_DATA_PATH "%s.savepatch", save->title_id);
 	if ((buffer = readTextFile(filePath)) == NULL)
 		goto skip_end;
@@ -1250,14 +1256,23 @@ int ReadVmuCodes(save_entry_t * save)
  *	_count_count:	Pointer to int (set to the number of codes within the ncl)
  * Return:			Returns an array of code_entry, null if failed to load
  */
+// The official online database's lists are cached for a day (ONLINE_CACHE_TIMEOUT)
+int is_official_db(const char* url)
+{
+	return (strncmp(url, ONLINE_URL, strlen(ONLINE_URL)) == 0);
+}
+
 int ReadOnlineSaves(save_entry_t * game)
 {
 	code_entry_t* item;
 	option_value_t* optval;
 	char path[256];
-	snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "%s.txt", game->title_id);
+	int official = is_official_db(game->path);
 
-	if (apollo_config.online_opt == 0 && file_exists(path) == SUCCESS && strcmp(apollo_config.save_db, ONLINE_URL) == 0)
+	// other databases (FTP, a LAN host, a custom URL) aren't cached: their own file
+	snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "%s%s.txt", official ? "" : "URL_", game->title_id);
+
+	if (official && file_exists(path) == SUCCESS)
 	{
 		struct stat stats;
 		stat(path, &stats);
@@ -1421,6 +1436,10 @@ int ReadBackupCodes(save_entry_t * bup)
 		cmd = _createCmdCode(PATCH_COMMAND, CHAR_ICON_NET " ", _("URL link Downloader (http, https, ftp, ftps)"), CMD_URL_DOWNLOAD);
 		list_append(bup->codes, cmd);
 		cmd = _createCmdCode(PATCH_COMMAND, CHAR_ICON_NET " ", _("Local Web Server (full system access)"), CMD_NET_WEBSERVER);
+		list_append(bup->codes, cmd);
+		cmd = _createCmdCode(PATCH_COMMAND, CHAR_ICON_NET " ", _("Share saves on LAN (host)"), CMD_NET_LAN_HOST);
+		list_append(bup->codes, cmd);
+		cmd = _createCmdCode(PATCH_COMMAND, CHAR_ICON_NET " ", _("Find saves on LAN (connect to a host)"), CMD_NET_LAN_CONNECT);
 		list_append(bup->codes, cmd);
 		return list_count(bup->codes);
 
@@ -1969,9 +1988,12 @@ static void _ReadOnlineListEx(const char* urlPath, uint16_t flag, list_t *list)
 	save_entry_t *item;
 	char path[256];
 
-	snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "%04X_games.txt", flag);
+	int official = is_official_db(urlPath);
 
-	if (apollo_config.online_opt == 0 && file_exists(path) == SUCCESS && strcmp(apollo_config.save_db, ONLINE_URL) == 0)
+	// other databases (FTP, a LAN host, a custom URL) aren't cached: their own file
+	snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "%04X_games.%s", flag, official ? "txt" : "url");
+
+	if (official && file_exists(path) == SUCCESS)
 	{
 		struct stat stats;
 		stat(path, &stats);
@@ -2030,6 +2052,18 @@ const char * online_filter_name(int filter)
 }
 
 // Only the filtered platforms are downloaded
+// A URL to show on screen: "ftp://user:pass@host/" without the user and password
+const char* url_to_display(const char* url, char* buf, size_t size)
+{
+	const char *scheme = strstr(url, "://"), *at;
+
+	if (!scheme || (at = strchr(scheme + 3, '@')) == NULL || (strchr(scheme + 3, '/') && strchr(scheme + 3, '/') < at))
+		return url;
+
+	snprintf(buf, size, "%.*s%s", (int)(scheme + 3 - url), url, at + 1);
+	return buf;
+}
+
 list_t * ReadOnlineListFiltered(const char* urlPath, int filter)
 {
 	char url[256];
@@ -2375,10 +2409,12 @@ int get_save_details(const save_entry_t* save, char **details)
 
 	if (save->flags & SAVE_FLAG_ONLINE)
 	{
+		char url[256];
+
 		asprintf(details, "%s\n----- Online Database -----\n"
 			"Game: %s\n"
 			"Title ID: %s\n",
-			save->path,
+			url_to_display(save->path, url, sizeof(url)),
 			save->name,
 			save->title_id);
 		return 1;

@@ -5,6 +5,8 @@
 #include <time.h>
 #include <polarssl/md5.h>
 #include <psp2/net/netctl.h>
+#include <psp2/apputil.h>
+#include <psp2/system_param.h>
 #include <mini18n.h>
 #include <dbglogger_web.h>
 
@@ -16,6 +18,7 @@
 #include "ps1card.h"
 #include "dccard.h"
 #include "svpng.h"
+#include "lan_host.h"
 
 static char host_buf[256];
 
@@ -61,7 +64,9 @@ static void downloadSave(const save_entry_t* entry, const char* file, int dst)
 
 	if (!http_download(entry->path, file, APOLLO_LOCAL_CACHE "tmpsave.zip", 1))
 	{
-		show_message("%s\n%s%s", _("Error downloading save game from:"), entry->path, file);
+		char url[256];
+
+		show_message("%s\n%s%s", _("Error downloading save game from:"), url_to_display(entry->path, url, sizeof(url)), file);
 		return;
 	}
 
@@ -266,7 +271,9 @@ static void downloadSaveHDD(const save_entry_t* entry, const char* file)
 
 	if (!http_download(entry->path, file, APOLLO_LOCAL_CACHE "tmpsave.zip", 1))
 	{
-		show_message("%s\n%s%s", _("Error downloading save game from:"), entry->path, file);
+		char url[256];
+
+		show_message("%s\n%s%s", _("Error downloading save game from:"), url_to_display(entry->path, url, sizeof(url)), file);
 		return;
 	}
 
@@ -1275,6 +1282,138 @@ static int _vmc_inject_file(const save_entry_t *entry, const char* filename, con
 	return ret;
 }
 
+// The system's username (the Vita's name on the network), or "" if it can't be read
+static void get_sys_name(char* name, size_t len)
+{
+	char user[SCE_SYSTEM_PARAM_USERNAME_MAXSIZE];
+
+	memset(user, 0, sizeof(user));
+	if (sceAppUtilSystemParamGetString(SCE_SYSTEM_PARAM_ID_USERNAME, (SceChar8*) user, sizeof(user)) < 0)
+		user[0] = 0;
+
+	snprintf(name, len, "%s", user);
+}
+
+static int get_net_ip(char* ip, size_t len)
+{
+	SceNetCtlInfo info;
+
+	memset(&info, 0, sizeof(info));
+	if (sceNetCtlInetGetInfo(SCE_NETCTL_INFO_GET_IP_ADDRESS, &info) < 0 || !info.ip_address[0])
+		return 0;
+
+	snprintf(ip, len, "%s", info.ip_address);
+	return 1;
+}
+
+static void hostSavesLAN(void)
+{
+	char ip[16] = "", sys_name[64];
+	int psv, psp, ps1, dc, ok;
+
+	if (!get_net_ip(ip, sizeof(ip)))
+	{
+		show_message("%s\n\n%s", _("Network is not available!"), _("Please connect to a network first."));
+		return;
+	}
+
+	get_sys_name(sys_name, sizeof(sys_name));
+
+	init_loading_screen("Reading saves...");
+	ok = lan_host_start(sys_name);
+	stop_loading_screen();
+
+	if (!ok)
+	{
+		show_message(_("Error starting Web Server!"));
+		return;
+	}
+
+	lan_host_count(&psv, &psp, &ps1, &dc);
+	LOG("LAN host on http://%s:8080/db/", ip);
+	show_message("%s\nhttp://%s:8080/db/\n\nPSV: %d  PSP: %d  PS1: %d  DC: %d\n\n%s\n%s",
+		_("Sharing saves on the LAN. Online DB URL:"), ip, psv, psp, ps1, dc,
+		_("Other Apollo apps can find this system with \"Find saves on LAN\"."), _("Press OK to stop the Server."));
+
+	init_loading_screen("Stopping server...");
+	lan_host_stop();
+	stop_loading_screen();
+}
+
+#define LAN_MAX_HOSTS   8
+
+// Finds the Apollo hosts on the LAN and lets the user pick one. The menu then
+// opens the save database on that host (see lan_connect_request).
+static void connectLAN(void)
+{
+	lan_disc_host_t hosts[LAN_MAX_HOSTS];
+	char labels[LAN_MAX_HOSTS][96];
+	const char* opts[LAN_MAX_HOSTS + 1];
+	char sys_name[64], url[256], port[8] = "8080";
+	int n, sel, ok;
+
+	get_sys_name(sys_name, sizeof(sys_name));
+
+	init_loading_screen("Searching for hosts...");
+	n = lan_find_hosts(sys_name, hosts, LAN_MAX_HOSTS);
+	stop_loading_screen();
+
+	if (n < 0)
+	{
+		show_message("%s\n\n%s", _("Network is not available!"), _("Please connect to a network first."));
+		return;
+	}
+
+	if (n == 0)
+	{
+		show_message("%s\n%s", _("No Apollo hosts found on the LAN."), _("Start \"Share saves on LAN\" on the other system, and try again."));
+		return;
+	}
+
+	for (int i = 0; i < n; i++)
+	{
+		char name[48] = "", plat[8] = "?";
+
+		lan_disc_get_field(hosts[i].info, "name", name, sizeof(name));
+		lan_disc_get_field(hosts[i].info, "plat", plat, sizeof(plat));
+		LOG("[LAN client] %s: %s", hosts[i].ip, hosts[i].info);
+
+		if (name[0])
+			snprintf(labels[i], sizeof(labels[i]), "%s - %.28s (%s)", hosts[i].ip, name, plat);
+		else
+			snprintf(labels[i], sizeof(labels[i]), "%s (%s)", hosts[i].ip, plat);
+		opts[i] = labels[i];
+	}
+	opts[n] = NULL;
+
+	sel = show_multi_dialog(opts, _("Select a host"));
+	if (sel < 0)
+		return;
+
+	if (!lan_host_url(&hosts[sel], url, sizeof(url)) || strlen(url) >= sizeof(lan_db_url))
+		return;
+
+	// a system that answers discovery may still not serve saves (another
+	// program on the port, a firewall): check before leaving this menu, with a
+	// short TCP connect first so an unreachable host can't hang the download
+	init_loading_screen("Connecting...");
+	lan_disc_get_field(hosts[sel].info, "port", port, sizeof(port));
+	ok = lan_disc_tcp_check(hosts[sel].ip, atoi(port), 3000) &&
+		http_download(url, "", APOLLO_LOCAL_CACHE "lanhost.html", 0);
+	stop_loading_screen();
+	unlink_secure(APOLLO_LOCAL_CACHE "lanhost.html");
+
+	if (!ok)
+	{
+		show_message("%s\n%s", _("Error! The host isn't answering:"), url);
+		return;
+	}
+
+	LOG("[LAN client] connecting to %s", url);
+	strcpy(lan_db_url, url);
+	lan_connect_request = 1;
+}
+
 static int apply_cheat_patches(const save_entry_t* entry)
 {
 	int ret = 1;
@@ -2074,6 +2213,16 @@ void execCodeCommand(code_entry_t* code, const char* codecmd)
 
 		case CMD_NET_WEBSERVER:
 			enableWebServer(web_simple_handler, NULL, 8080);
+			code->activated = 0;
+			break;
+
+		case CMD_NET_LAN_HOST:
+			hostSavesLAN();
+			code->activated = 0;
+			break;
+
+		case CMD_NET_LAN_CONNECT:
+			connectLAN();
 			code->activated = 0;
 			break;
 

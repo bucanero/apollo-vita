@@ -12,6 +12,7 @@
 #include "utils.h"
 #include "ps1card.h"
 #include "dccard.h"
+#include "lan_host.h"
 
 extern save_list_t hdd_saves;
 extern save_list_t usb_saves;
@@ -125,8 +126,11 @@ static code_entry_t* LoadOnlineSaveDetails(void)
 				break;
 			}
 
+	char url[256];
+
 	asprintf(&centry->codes, "Game: %s\nTitle ID: %s\nFile: %s\n%s%s\n----- Details -----\n%s\n",
-		selected_entry->name, selected_entry->title_id, selected_centry->file, selected_entry->path, selected_centry->file, centry->file);
+		selected_entry->name, selected_entry->title_id, selected_centry->file,
+		url_to_display(selected_entry->path, url, sizeof(url)), selected_centry->file, centry->file);
 	free(centry->file);
 	centry->file = NULL;
 
@@ -173,8 +177,10 @@ static void SetMenu(int id)
 				save_app_settings(&apollo_config);
 			}
 
-			if (apollo_config.online_opt && id == MENU_MAIN_SCREEN)
+			// FTP lists, and a LAN host's ("Find saves on LAN"), are read again on the next visit
+			if ((apollo_config.online_opt || lan_db_url[0]) && id == MENU_MAIN_SCREEN)
 			{
+				lan_db_url[0] = 0;
 				UnloadGameList(online_saves.list);
 				online_saves.list = NULL;
 			}
@@ -366,7 +372,12 @@ static void SetMenu(int id)
 
 			if (selected_entry->flags & SAVE_FLAG_ONLINE)
 			{
-				snprintf(iconfile, sizeof(iconfile), APOLLO_LOCAL_CACHE "%s.PNG", selected_entry->title_id);
+				// other databases' icons (a LAN host's, ...) aren't the official ones: their own file, always downloaded
+				int official = is_official_db(selected_entry->path);
+
+				snprintf(iconfile, sizeof(iconfile), APOLLO_LOCAL_CACHE "%s%s.PNG", official ? "" : "URL_", selected_entry->title_id);
+				if (!official)
+					unlink_secure(iconfile);
 
 				if (selected_entry->flags & SAVE_FLAG_PSP && file_exists(iconfile) != SUCCESS)
 					http_download(selected_entry->path, "ICON0.PNG", iconfile, 1);
@@ -944,6 +955,29 @@ static void doSaveDetailsMenu(void)
 	Draw_CheatsMenu_View(selected_entry->name);
 }
 
+static void openLanHost(void)
+{
+	if (online_saves.list)
+	{
+		UnloadGameList(online_saves.list);
+		online_saves.list = NULL;
+	}
+
+	SetMenu(MENU_ONLINE_DB);
+
+	// the host's lists couldn't be read: stay here
+	if (menu_id != MENU_ONLINE_DB)
+	{
+		lan_db_url[0] = 0;
+		return;
+	}
+
+	// SetMenu() only records where a menu was opened from when that isn't the
+	// menu it was opened from itself: opened here, from the patch menu, leaving
+	// a game would come back here. The Online DB's own way back is the main screen.
+	last_menu_id[MENU_ONLINE_DB] = MENU_MAIN_SCREEN;
+}
+
 static void doPatchMenu(void)
 {
 	// Check the pads.
@@ -964,6 +998,14 @@ static void doPatchMenu(void)
 
 		if (selected_centry->type == PATCH_COMMAND)
 			execCodeCommand(selected_centry, selected_centry->codes);
+
+		// "Find saves on LAN" picked a host: browse it in the save database menu
+		if (lan_connect_request)
+		{
+			lan_connect_request = 0;
+			openLanHost();
+			return;
+		}
 
 		if (selected_centry->activated)
 		{

@@ -125,6 +125,8 @@ enum cmd_code_enum
     CMD_EXTRACT_ARCHIVE,
     CMD_URL_DOWNLOAD,
     CMD_NET_WEBSERVER,
+    CMD_NET_LAN_HOST,
+    CMD_NET_LAN_CONNECT,
 
 // SFO patches
     SFO_CHANGE_ACCOUNT_ID,
@@ -245,6 +247,7 @@ typedef struct
 list_t * ReadUsbList(const char* userPath);
 list_t * ReadUserList(const char* userPath);
 list_t * ReadOnlineList(const char* urlPath);
+int is_official_db(const char* url);
 list_t * ReadOnlineListFiltered(const char* urlPath, int filter);
 const char * online_filter_name(int filter);
 list_t * ReadBackupList(const char* userPath);
@@ -274,6 +277,7 @@ void ftp_init(void);
 void ftp_end(void);
 int ftp_download(const char* url, const char* filename, const char* local_dst, int show_progress);
 int ftp_upload(const char* local_file, const char* url, const char* filename, int show_progress);
+const char* url_to_display(const char* url, char* buf, size_t size);
 
 int extract_7zip(const char* zip_file, const char* dest_path);
 int extract_rar(const char* rar_file, const char* dest_path);
@@ -291,6 +295,7 @@ void end_progress_bar(void);
 #define show_message(...)	show_dialog(DIALOG_TYPE_OK, __VA_ARGS__)
 
 int init_loading_screen(const char* msg);
+int show_multi_dialog(const char** options, const char* msg);
 void stop_loading_screen(void);
 
 void execCodeCommand(code_entry_t* code, const char* codecmd);

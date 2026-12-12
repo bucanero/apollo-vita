@@ -4,6 +4,8 @@ All notable changes to the `apollo-vita` project will be documented in this file
 
 ## [Unreleased]()
 
+## [v2.5.0](https://github.com/bucanero/apollo-vita/releases/tag/v2.5.0) - 2026-12-17
+
 ### Added
 
 * Apply cheat codes to saves inside Virtual Memory Cards (PS1 VMC, DC VMU)
