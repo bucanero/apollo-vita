@@ -102,6 +102,7 @@ add_executable(${PROJECT_NAME}
   source/dcsave.c
   source/dcvmu.c
   source/ciso.c
+  source/lan_host.c
 )
 
 target_link_libraries(${PROJECT_NAME}
