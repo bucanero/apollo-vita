@@ -61,7 +61,9 @@ static void downloadSave(const save_entry_t* entry, const char* file, int dst)
 
 	if (!http_download(entry->path, file, APOLLO_LOCAL_CACHE "tmpsave.zip", 1))
 	{
-		show_message("%s\n%s%s", _("Error downloading save game from:"), entry->path, file);
+		char url[256];
+
+		show_message("%s\n%s%s", _("Error downloading save game from:"), url_to_display(entry->path, url, sizeof(url)), file);
 		return;
 	}
 
@@ -266,7 +268,9 @@ static void downloadSaveHDD(const save_entry_t* entry, const char* file)
 
 	if (!http_download(entry->path, file, APOLLO_LOCAL_CACHE "tmpsave.zip", 1))
 	{
-		show_message("%s\n%s%s", _("Error downloading save game from:"), entry->path, file);
+		char url[256];
+
+		show_message("%s\n%s%s", _("Error downloading save game from:"), url_to_display(entry->path, url, sizeof(url)), file);
 		return;
 	}
 
