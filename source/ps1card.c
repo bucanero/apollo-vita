@@ -1097,7 +1097,9 @@ int openMemoryCard(const char* fileName, int fixData)
     //Check if the Memory Card should be opened or created
     if (fileName != NULL)
     {
-        uint8_t tempData[134976];
+        // on the heap: 132 KB is more than some threads' whole stack (the
+        // LAN host reads cards on the web server's threads, 64 KB on Vita/PSP)
+        uint8_t *tempData;
         int startOffset;
         FILE* binReader;
 
@@ -1108,10 +1110,17 @@ int openMemoryCard(const char* fileName, int fixData)
         if (!binReader)
             return false;
 
+        if ((tempData = malloc(134976)) == NULL)
+        {
+            fclose(binReader);
+            return false;
+        }
+
         //Put data into temp array
         if (fread(tempData, 1, 134976, binReader) < PS1CARD_SIZE)
         {
             fclose(binReader);
+            free(tempData);
             return false;
         }
 
@@ -1153,10 +1162,15 @@ int openMemoryCard(const char* fileName, int fixData)
             startOffset = 128;
             cardType = PS1CARD_MCX;
         }
-        else return false;
+        else
+        {
+            free(tempData);
+            return false;
+        }
 
         //Copy data to rawMemoryCard array with offset from input data
         memcpy(rawMemoryCard, tempData + startOffset, PS1CARD_SIZE);
+        free(tempData);
 
         //Load Memory Card data from raw card
         loadDataFromRawCard();
