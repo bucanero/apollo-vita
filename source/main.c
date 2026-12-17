@@ -449,7 +449,7 @@ void update_trophy_path(char* path)
 
 void update_db_path(char* path)
 {
-	// connected to a LAN host ("Find saves on LAN")
+	// connected to a LAN host ("LAN Save Sharing: Connect to a host")
 	if (lan_db_url[0])
 	{
 		strcpy(path, lan_db_url);

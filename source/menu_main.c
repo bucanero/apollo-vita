@@ -177,7 +177,7 @@ static void SetMenu(int id)
 				save_app_settings(&apollo_config);
 			}
 
-			// FTP lists, and a LAN host's ("Find saves on LAN"), are read again on the next visit
+			// FTP lists, and a LAN host's ("LAN Save Sharing: Connect to a host"), are read again on the next visit
 			if ((apollo_config.online_opt || lan_db_url[0]) && id == MENU_MAIN_SCREEN)
 			{
 				lan_db_url[0] = 0;
@@ -999,7 +999,7 @@ static void doPatchMenu(void)
 		if (selected_centry->type == PATCH_COMMAND)
 			execCodeCommand(selected_centry, selected_centry->codes);
 
-		// "Find saves on LAN" picked a host: browse it in the save database menu
+		// "LAN Save Sharing: Connect to a host" picked a host: browse it in the save database menu
 		if (lan_connect_request)
 		{
 			lan_connect_request = 0;

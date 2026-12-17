@@ -1333,7 +1333,7 @@ static void hostSavesLAN(void)
 	LOG("LAN host on http://%s:8080/db/", ip);
 	show_message("%s\n%s %s\n\nPSV: %d  PSP: %d  PS1: %d  DC: %d\n\n%s\n%s",
 		_("Sharing saves on the LAN."), _("Host IP:"), ip, psv, psp, ps1, dc,
-		_("Other Apollo apps can find this system with \"Find saves on LAN\"."), _("Press OK to stop the Server."));
+		_("Other Apollo apps can now connect to this system."), _("Press OK to stop the Server."));
 
 	init_loading_screen("Stopping server...");
 	lan_host_stop();
