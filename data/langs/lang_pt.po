@@ -807,6 +807,10 @@ msgstr "Ordenar Dados Salvos"
 msgid "External Saves Source"
 msgstr "Fonte de Dados Salvos Externos"
 
+#: settings.c:34
+msgid "Auto-detect"
+msgstr "Detecção Automática"
+
 #: settings.c:70
 msgid "Version Update Check"
 msgstr "Verificar Atualização da Versão"

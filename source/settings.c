@@ -29,7 +29,9 @@ extern const uint8_t _binary_data_sgkeydumper_plugin_bin_size;
 
 char *strcasestr(const char *, const char *);
 static const char* db_opt[] = {_i18n("Online DB"), _i18n("FTP Server"), NULL};
-static const char* ext_src[MAX_USB_DEVICES+1] = {"ux0", "uma0", "imc0", "xmc0", "ur0", NULL};
+// apollo_config.storage (saved in settings.bin) is an index into this list. Auto-detect
+// (STORAGE_AUTO) looks for the sources each time External Saves is opened.
+static const char* ext_src[] = {_i18n("Auto-detect"), "ux0", "uma0", "imc0", "xmc0", "ur0", NULL};
 static const char* sort_opt[] = {_i18n("Disabled"), _i18n("by Name"), _i18n("by Title ID"), _i18n("by Type"), NULL};
 
 static void log_callback(int sel);
@@ -296,6 +298,7 @@ static void storage_callback(int sel)
 	extern save_list_t usb_saves;
 
 	apollo_config.storage = sel;
+	reset_usb_source();
 
 	// External Saves keeps its list: drop it, so the new source is read next time
 	if (usb_saves.list)
@@ -386,6 +389,16 @@ int load_app_settings(app_config_t* config)
 		memcpy(file_data->idps, config->idps, sizeof(config->idps));
 		memcpy(file_data->psid, config->psid, sizeof(config->psid));
 		memcpy(config, file_data, file_size);
+
+		// Before v2.5.0 the External Saves sources had no Auto-detect (index 0 was ux0):
+		// settings saved by those versions go back to the default source
+		unsigned int major = 0, minor = 0;
+		sscanf(config->app_ver, "%u.%u", &major, &minor);
+		if (major < 2 || (major == 2 && minor < 5))
+			config->storage = STORAGE_AUTO;
+
+		// saved again with this version
+		strncpy(config->app_ver, APOLLO_VERSION, sizeof(config->app_ver));
 
 		LOG("Settings loaded: UserID (%08x) AccountID (%016llX)", config->user_id, config->account_id);
 		free(file_data);

@@ -21,6 +21,18 @@ All notable changes to the `apollo-vita` project will be documented in this file
 * LAN Save Sharing (Network Tools): copy saves between Apollo apps on the same network (PS2, PS3, PS4, PSP, Vita and Dreamcast)
   - "LAN Save Sharing: Start host mode" shares this system's Vita and PSP saves, and the PS1 and DC saves in its virtual memory cards, with the other Apollo apps, and shows the host's IP address
   - "LAN Save Sharing: Connect to a host" finds the hosts on the network, and lists the host's Vita, PSP, PS1 and DC saves to download, like the Online Database
+* External Saves source picker: new `Auto-detect` option (the default) in "External Saves Source"
+  - When several devices have saves (`data/savegames/` on `ux0`, `uma0`, `imc0`, `xmc0`, `ur0`), External Saves asks which one to open; with one, it opens directly
+  - Refresh (`SQUARE`) asks again, and the device in use is shown next to the save count (e.g. `12 Saves (uma0:)`)
+  - Settings saved by earlier versions go back to `Auto-detect`
+
+### Changed
+
+* Backup storage devices (`ux0`, `uma0`, `imc0`, `xmc0`) are offered on their own, instead of following "External Saves Source"
+  - User Tools: one "Extract Archives", "Decompress .CSO to .ISO" and "Compress .ISO to .CSO" entry per device found
+  - PS1 and DC Virtual Memory Cards: one "Import Saves to Virtual Card" entry per device found
+  - Network Tools: the URL Downloader asks which device to download to
+  - LAN host mode shares the saves on every device found
 
 ### Fixed
 
@@ -36,7 +48,7 @@ All notable changes to the `apollo-vita` project will be documented in this file
 ### Misc
 
 * Text is drawn from a single font texture (atlas), for faster screen updates
-* Add missing translation strings (`Open`, `Filter`, `Apply Changes`, LAN Save Sharing, `Upload all Saves to FTP`)
+* Add missing translation strings (`Open`, `Filter`, `Apply Changes`, LAN Save Sharing, `Upload all Saves to FTP`, `Auto-detect`)
 
 ---
 

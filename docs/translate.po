@@ -808,6 +808,10 @@ msgstr ""
 msgid "External Saves Source"
 msgstr ""
 
+#: settings.c:34
+msgid "Auto-detect"
+msgstr ""
+
 #: settings.c:70
 msgid "Version Update Check"
 msgstr ""

@@ -2250,7 +2250,13 @@ void execCodeCommand(code_entry_t* code, const char* codecmd)
 			break;
 
 		case CMD_URL_DOWNLOAD:
-			downloadLink(selected_entry->path);
+			{
+				char dest[32];
+
+				// to the data/ folder of the device picked
+				if (_set_dest_path(dest, codecmd[1], ""))
+					downloadLink(dest);
+			}
 			code->activated = 0;
 			break;
 

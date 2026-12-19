@@ -808,6 +808,10 @@ msgstr "Сортировка сохранений"
 msgid "External Saves Source"
 msgstr "Источник внешних сохранений"
 
+#: settings.c:34
+msgid "Auto-detect"
+msgstr "Автоопределение"
+
 #: settings.c:70
 msgid "Version Update Check"
 msgstr "Проверка обновлений версии"

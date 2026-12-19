@@ -808,6 +808,10 @@ msgstr "Trier les sauvegardes"
 msgid "External Saves Source"
 msgstr "Source des sauvegardes externes"
 
+#: settings.c:34
+msgid "Auto-detect"
+msgstr "Détection automatique"
+
 #: settings.c:70
 msgid "Version Update Check"
 msgstr "Vérification des mises à jour"

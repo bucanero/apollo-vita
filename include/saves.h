@@ -11,6 +11,7 @@
 #define APOLLO_UPDATE_URL		"https://api.github.com/repos/bucanero/apollo-vita/releases/latest"
 
 #define MAX_USB_DEVICES         5
+#define MAX_BACKUP_DEVICES      4           // ux0, uma0, imc0, xmc0
 #define UX0_PATH                "ux0:data/"
 #define UMA0_PATH               "uma0:data/"
 #define IMC0_PATH               "imc0:data/"
@@ -296,6 +297,10 @@ void end_progress_bar(void);
 
 int init_loading_screen(const char* msg);
 int show_multi_dialog(const char** options, const char* msg);
+int select_usb_source(void);
+int get_backup_devices(const char* devs[MAX_BACKUP_DEVICES]);
+void reset_usb_source(void);
+const char* usb_source_name(void);
 void stop_loading_screen(void);
 
 void execCodeCommand(code_entry_t* code, const char* codecmd);

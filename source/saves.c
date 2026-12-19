@@ -322,6 +322,28 @@ static save_entry_t* _createSaveEntry(uint16_t flag, const char* icon, const cha
 	return entry;
 }
 
+/*
+ * The backup storage devices that are there ("ux0", "uma0"...): ux0 always,
+ * uma0, imc0 and xmc0 when their data/ folder is found. Returns how many.
+ */
+int get_backup_devices(const char* devs[MAX_BACKUP_DEVICES])
+{
+	static const char* const known[MAX_BACKUP_DEVICES] = {"ux0", "uma0", "imc0", "xmc0"};
+	char path[32];
+	int count = 0;
+
+	for (int i = 0; i < MAX_BACKUP_DEVICES; i++)
+	{
+		snprintf(path, sizeof(path), "%s:data/", known[i]);
+		if (i && dir_exists(path) != SUCCESS)
+			continue;
+
+		devs[count++] = known[i];
+	}
+
+	return count;
+}
+
 static void _walk_dir_list(const char* startdir, const char* inputdir, const char* mask, list_t* list)
 {
 	char fullname[256];
@@ -997,7 +1019,8 @@ static void read_vmc_files(const char* path, list_t* list)
 	struct dirent *dir;
 	char vmcPath[256];
 
-	snprintf(vmcPath, sizeof(vmcPath), PS1VMC_PATH_USB, USER_STORAGE_DEV);
+	// the cards on the device being listed ("uma0:data/savegames/" -> uma0:data/PS1/VMC/)
+	snprintf(vmcPath, sizeof(vmcPath), "%.*sdata/PS1/VMC/", (int)(strchr(path, ':') - path + 1), path);
 	d = opendir(vmcPath);
 
 	if (!d)
@@ -1333,11 +1356,18 @@ list_t * ReadBackupList(const char* userPath)
 	code_entry_t * cmd;
 	list_t *list = list_alloc();
 
-	item = _createSaveEntry(SAVE_FLAG_ZIP, CHAR_ICON_ZIP " ", _("Extract Archives (RAR, Zip, 7z)"));
-	asprintf(&item->path, "%s:data/", USER_STORAGE_DEV);
-	item->title_id = strdup(item->path);
-	item->type = FILE_TYPE_ZIP;
-	list_append(list, item);
+	const char* devs[MAX_BACKUP_DEVICES];
+	int devcount = get_backup_devices(devs);
+
+	// the archives, .CSO and .ISO tools: one entry per backup storage device
+	for (int i = 0; i < devcount; i++)
+	{
+		item = _createSaveEntry(SAVE_FLAG_ZIP, CHAR_ICON_ZIP " ", _("Extract Archives (RAR, Zip, 7z)"));
+		asprintf(&item->path, "%s:data/", devs[i]);
+		item->title_id = strdup(item->path);
+		item->type = FILE_TYPE_ZIP;
+		list_append(list, item);
+	}
 
 	item = _createSaveEntry(SAVE_FLAG_PSV, CHAR_ICON_COPY " ", _("Export NoNpDRM Licenses to zRIF"));
 	item->path = strdup(PSV_LICENSE_PATH);
@@ -1351,8 +1381,9 @@ list_t * ReadBackupList(const char* userPath)
 	item->type = FILE_TYPE_RIF;
 	list_append(list, item);
 
+	// the URL Downloader asks for the device to download to
 	item = _createSaveEntry(0, CHAR_ICON_NET " ", _("Network Tools (Downloader, Web Server)"));
-	asprintf(&item->path, "%s:data/", USER_STORAGE_DEV);
+	item->path = strdup(UX0_PATH);
 	item->type = FILE_TYPE_NET;
 	list_append(list, item);
 
@@ -1362,17 +1393,20 @@ list_t * ReadBackupList(const char* userPath)
 	item->type = FILE_TYPE_PRX;
 	list_append(list, item);
 
-	item = _createSaveEntry(SAVE_FLAG_PSP, CHAR_ICON_COPY " ", _("Decompress .CSO to .ISO"));
-	asprintf(&item->path, PSP_EMULATOR_PATH "ISO/", USER_STORAGE_DEV);
-	asprintf(&item->title_id, PSP_EMULATOR_PATH, USER_STORAGE_DEV);
-	item->type = FILE_TYPE_CSO;
-	list_append(list, item);
+	for (int i = 0; i < devcount; i++)
+	{
+		item = _createSaveEntry(SAVE_FLAG_PSP, CHAR_ICON_COPY " ", _("Decompress .CSO to .ISO"));
+		asprintf(&item->path, PSP_EMULATOR_PATH "ISO/", devs[i]);
+		asprintf(&item->title_id, PSP_EMULATOR_PATH, devs[i]);
+		item->type = FILE_TYPE_CSO;
+		list_append(list, item);
 
-	item = _createSaveEntry(SAVE_FLAG_PSP, CHAR_ICON_COPY " ", _("Compress .ISO to .CSO"));
-	asprintf(&item->path, PSP_EMULATOR_PATH "ISO/", USER_STORAGE_DEV);
-	asprintf(&item->title_id, PSP_EMULATOR_PATH, USER_STORAGE_DEV);
-	item->type = FILE_TYPE_ISO;
-	list_append(list, item);
+		item = _createSaveEntry(SAVE_FLAG_PSP, CHAR_ICON_COPY " ", _("Compress .ISO to .CSO"));
+		asprintf(&item->path, PSP_EMULATOR_PATH "ISO/", devs[i]);
+		asprintf(&item->title_id, PSP_EMULATOR_PATH, devs[i]);
+		item->type = FILE_TYPE_ISO;
+		list_append(list, item);
+	}
 
 	return list;
 }
@@ -1433,7 +1467,8 @@ int ReadBackupCodes(save_entry_t * bup)
 
 	case FILE_TYPE_NET:
 		bup->codes = list_alloc();
-		cmd = _createCmdCode(PATCH_COMMAND, CHAR_ICON_NET " ", _("URL link Downloader (http, https, ftp, ftps)"), CMD_URL_DOWNLOAD);
+		cmd = _createCmdCode(PATCH_COMMAND, CHAR_ICON_NET " ", _("URL link Downloader (http, https, ftp, ftps)"), CMD_CODE_NULL);
+		_createOptions(cmd, _("Download to Backup Storage"), CMD_URL_DOWNLOAD);
 		list_append(bup->codes, cmd);
 		cmd = _createCmdCode(PATCH_COMMAND, CHAR_ICON_NET " ", _("Local Web Server (full system access)"), CMD_NET_WEBSERVER);
 		list_append(bup->codes, cmd);
@@ -1875,7 +1910,8 @@ list_t * ReadUsbList(const char* userPath)
 	sqlite3* appdb;
 	char path[256];
 
-	if (dir_exists(userPath) != SUCCESS)
+	// an empty path is no source: opendir("") would read the current folder
+	if (!userPath[0] || dir_exists(userPath) != SUCCESS)
 		return NULL;
 
 	list = list_alloc();
@@ -1914,7 +1950,8 @@ list_t * ReadUsbList(const char* userPath)
 	read_psp_savegames(userPath, list, 0);
 	read_vmc_files(userPath, list);
 
-	snprintf(path, sizeof(path), DCVMU_PATH_USB, USER_STORAGE_DEV);
+	// the VMUs on the device being listed
+	snprintf(path, sizeof(path), "%.*sdata/DC/VMU/", (int)(strchr(userPath, ':') - userPath + 1), userPath);
 	read_vmu_files(path, list, 0);
 	sqlite3_close(appdb);
 
@@ -2115,6 +2152,8 @@ list_t * ReadVmcList(const char* userPath)
 	code_entry_t *cmd;
 	list_t *list;
 	ps1mcData_t* mcdata;
+	const char* devs[MAX_BACKUP_DEVICES];
+	int devcount;
 
 	if (!openMemoryCard(userPath, 0))
 	{
@@ -2149,12 +2188,17 @@ list_t * ReadVmcList(const char* userPath)
 	add_vmp_commands(item);
 	list_append(list, item);
 
-	item = _createSaveEntry(SAVE_FLAG_PS1, CHAR_ICON_COPY " ", _("Import Saves to Virtual Card"));
-	asprintf(&item->path, "%s:/data/", USER_STORAGE_DEV);
-	asprintf(&item->title_id, " %s:/", USER_STORAGE_DEV);
-	item->dir_name = strdup(userPath);
-	item->type = FILE_TYPE_MENU;
-	list_append(list, item);
+	// one import entry per backup storage device
+	devcount = get_backup_devices(devs);
+	for (int i = 0; i < devcount; i++)
+	{
+		item = _createSaveEntry(SAVE_FLAG_PS1, CHAR_ICON_COPY " ", _("Import Saves to Virtual Card"));
+		asprintf(&item->path, "%s:/data/", devs[i]);
+		asprintf(&item->title_id, " %s:/", devs[i]);
+		item->dir_name = strdup(userPath);
+		item->type = FILE_TYPE_MENU;
+		list_append(list, item);
+	}
 
 	for (int i = 0; i < PS1CARD_MAX_SLOTS; i++)
 	{
@@ -2189,6 +2233,8 @@ list_t * ReadVmuList(const char* userPath)
 	list_t *list;
 	dccard_file_t info;
 	char *catalog;
+	const char* devs[MAX_BACKUP_DEVICES];
+	int devcount;
 
 	if (!dccard_open(userPath))
 	{
@@ -2228,12 +2274,17 @@ list_t * ReadVmuList(const char* userPath)
 	if (!dccard_is_formatted())
 		return list;
 
-	item = _createSaveEntry(SAVE_FLAG_DC, CHAR_ICON_COPY " ", _("Import Saves to Virtual Card"));
-	asprintf(&item->path, "%s:/data/", USER_STORAGE_DEV);
-	asprintf(&item->title_id, " %s:/", USER_STORAGE_DEV);
-	item->dir_name = strdup(userPath);
-	item->type = FILE_TYPE_MENU;
-	list_append(list, item);
+	// one import entry per backup storage device
+	devcount = get_backup_devices(devs);
+	for (int i = 0; i < devcount; i++)
+	{
+		item = _createSaveEntry(SAVE_FLAG_DC, CHAR_ICON_COPY " ", _("Import Saves to Virtual Card"));
+		asprintf(&item->path, "%s:/data/", devs[i]);
+		asprintf(&item->title_id, " %s:/", devs[i]);
+		item->dir_name = strdup(userPath);
+		item->type = FILE_TYPE_MENU;
+		list_append(list, item);
+	}
 
 	catalog = readTextFile(APOLLO_DATA_PATH "dctitleid.txt");
 

@@ -427,10 +427,78 @@ static int LoadSounds(void* data)
 	return 0;
 }
 
+// The External Saves source picked this session, when the setting is
+// Auto-detect: an index into Settings' list (-1: none)
+static int usb_pick = -1;
+
+static int usb_source(void)
+{
+	return (apollo_config.storage != STORAGE_AUTO) ? apollo_config.storage : usb_pick;
+}
+
+// The External Saves device ("uma0"), NULL if there's none yet
+const char* usb_source_name(void)
+{
+	return (usb_source() > 0) ? menu_options[3].options[usb_source()] : NULL;
+}
+
+// Forget the source picked this session (Settings changed it)
+void reset_usb_source(void)
+{
+	usb_pick = -1;
+}
+
+/*
+ * External Saves is opened with no list loaded (the first time, or after
+ * Settings changed the source), or refreshed. A source set in Settings is
+ * read as it is; with Auto-detect, the sources found are offered when there
+ * are several, and the one found is read when there's one. Returns 0 if the
+ * user cancelled.
+ */
+int select_usb_source(void)
+{
+	char path[256];
+	const char* labels[MAX_USB_DEVICES + 1];
+	int src[MAX_USB_DEVICES];
+	int count = 0, pick;
+
+	if (apollo_config.storage != STORAGE_AUTO)
+		return 1;
+
+	for (int i = 1; menu_options[3].options[i] && count < MAX_USB_DEVICES; i++)
+	{
+		snprintf(path, sizeof(path), USB_PATH, menu_options[3].options[i]);
+		if (dir_exists(path) != SUCCESS)
+			continue;
+
+		src[count] = i;
+		labels[count++] = menu_options[3].options[i];
+	}
+	labels[count] = NULL;
+
+	if (count > 1)
+	{
+		int sel = show_multi_dialog(labels, _("External Saves Source"));
+
+		if (sel < 0)
+			return 0;
+
+		pick = src[sel];
+	}
+	else
+		pick = count ? src[0] : -1;
+
+	usb_pick = pick;
+	return 1;
+}
+
 void update_usb_path(char* path)
 {
-	sprintf(path, USB_PATH, USER_STORAGE_DEV);
+	path[0] = 0;
+	if (!usb_source_name())
+		return;
 
+	sprintf(path, USB_PATH, usb_source_name());
 	if (dir_exists(path) == SUCCESS)
 		return;
 

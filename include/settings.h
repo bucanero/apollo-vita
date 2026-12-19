@@ -7,7 +7,7 @@
 #define MENU_SPLIT_OFF          200         //Offset from left of sub/split menu to start drawing
 #define OPTION_ITEM_OFF         730         //Offset from left of settings item/value
 
-#define USER_STORAGE_DEV        menu_options[3].options[apollo_config.storage]
+#define STORAGE_AUTO            0
 
 enum app_option_type
 {
@@ -35,7 +35,7 @@ typedef struct __attribute__((packed))
     uint8_t music;
     uint8_t doSort;
     uint8_t doAni;
-    uint8_t storage;
+    uint8_t storage;            // External Saves source (STORAGE_AUTO: Auto-detect)
     uint8_t update;
     uint8_t online_opt;
     uint8_t dbglog;
