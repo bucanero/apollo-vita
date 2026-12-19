@@ -2007,10 +2007,15 @@ static void encryptSaveFile(const save_entry_t* entry, const char* filename)
 		show_message(_("Error! File %s couldn't be imported"), filename);
 }
 
-static void downloadLink(const char* path)
+// Downloads a URL to the data/ folder of the device picked (dst: STORAGE_*)
+static void downloadLink(int dst)
 {
 	char url[256] = "http://";
+	char path[64];
 	char out_path[256];
+
+	if (!_set_dest_path(path, dst, ""))
+		return;
 
 	if (!osk_dialog_get_text("Download URL", url, sizeof(url)))
 		return;
@@ -2250,13 +2255,7 @@ void execCodeCommand(code_entry_t* code, const char* codecmd)
 			break;
 
 		case CMD_URL_DOWNLOAD:
-			{
-				char dest[32];
-
-				// to the data/ folder of the device picked
-				if (_set_dest_path(dest, codecmd[1], ""))
-					downloadLink(dest);
-			}
+			downloadLink(codecmd[1]);
 			code->activated = 0;
 			break;
 
