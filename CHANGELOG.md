@@ -4,6 +4,8 @@ All notable changes to the `apollo-vita` project will be documented in this file
 
 ## [Unreleased]()
 
+## [v2.5.0](https://github.com/bucanero/apollo-vita/releases/tag/v2.5.0) - 2026-12-25
+
 ### Added
 
 * Apply cheat codes to saves inside Virtual Memory Cards (PS1 VMC, DC VMU)
@@ -16,6 +18,9 @@ All notable changes to the `apollo-vita` project will be documented in this file
 * Online Database and FTP backups: press `SELECT` to filter the list by platform (All, PSV, PSP, PS1, DC). The filter is remembered.
 * Footer help shows the `SELECT` button on save lists
   - `SELECT` selects saves on the Trophies, USB, HDD and Virtual Memory Card lists, and filters the Online Database
+* LAN Save Sharing (Network Tools): copy saves between Apollo apps on the same network (PS2, PS3, PS4, PSP, Vita and Dreamcast)
+  - "LAN Save Sharing: Start host mode" shares this system's Vita and PSP saves, and the PS1 and DC saves in its virtual memory cards, with the other Apollo apps, and shows the host's IP address
+  - "LAN Save Sharing: Connect to a host" finds the hosts on the network, and lists the host's Vita, PSP, PS1 and DC saves to download, like the Online Database
 
 ### Fixed
 
@@ -25,10 +30,13 @@ All notable changes to the `apollo-vita` project will be documented in this file
 * PS1 saves whose product code uses `P` instead of `-` (e.g. `SLPSP01234`) now match their patches
 * Crash in the Hex editor when opening an empty file
 * Centered text with button icons, such as the footer help, was shifted to the right
+* PS1 Classics: the PS1 save patches are only offered on the memory card entries, where they apply
+* FTP and Online Database URLs are shown on screen without the user name and password
 
 ### Misc
 
-* Add missing translation strings (`Open`, `Filter`, `Apply Changes`)
+* Text is drawn from a single font texture (atlas), for faster screen updates
+* Add missing translation strings (`Open`, `Filter`, `Apply Changes`, LAN Save Sharing, `Upload all Saves to FTP`)
 
 ---
 

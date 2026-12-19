@@ -25,6 +25,7 @@
 #include "utils.h"
 #include "common.h"
 #include "vitapad.h"
+#include "lan_host.h"
 
 //Font
 #include "libfont.h"
@@ -448,6 +449,13 @@ void update_trophy_path(char* path)
 
 void update_db_path(char* path)
 {
+	// connected to a LAN host ("LAN Save Sharing: Connect to a host")
+	if (lan_db_url[0])
+	{
+		strcpy(path, lan_db_url);
+		return;
+	}
+
 	if (apollo_config.online_opt)
 	{
 		sprintf(path, "%s%016" PRIX64 "/", apollo_config.ftp_url, apollo_config.account_id);
