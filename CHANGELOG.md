@@ -25,6 +25,11 @@ All notable changes to the `apollo-vita` project will be documented in this file
   - When several devices have saves (`data/savegames/` on `ux0`, `uma0`, `imc0`, `xmc0`, `ur0`), External Saves asks which one to open; with one, it opens directly
   - Refresh (`SQUARE`) asks again, and the device in use is shown next to the save count (e.g. `12 Saves (uma0:)`)
   - Settings saved by earlier versions go back to `Auto-detect`
+* Apollo Patch Engine v3.0.2
+  - Fix BSD `xor()` and `set [var]:` writing values with their bytes reversed
+  - Python: `int.from_bytes()` and `int.to_bytes()` support the `'big'` byte order, and `from_bytes()` reads values larger than 64 bits
+  - Fix MicroPython slices with very large bounds, `int.to_bytes()` with length `0`, and `zlib` running out of memory on large data
+  - Files that fail to write (e.g. a full drive) are reported as an error, instead of a success
 
 ### Changed
 
