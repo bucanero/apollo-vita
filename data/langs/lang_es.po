@@ -808,6 +808,10 @@ msgstr "Ordenar Partidas"
 msgid "External Saves Source"
 msgstr "Fuente de Partidas Externas"
 
+#: settings.c:34
+msgid "Auto-detect"
+msgstr "Auto-detectar"
+
 #: settings.c:70
 msgid "Version Update Check"
 msgstr "Verificación de Actualización de Versión"

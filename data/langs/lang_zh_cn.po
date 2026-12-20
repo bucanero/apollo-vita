@@ -808,6 +808,10 @@ msgstr "存档排序方式"
 msgid "External Saves Source"
 msgstr "外部存档源"
 
+#: settings.c:34
+msgid "Auto-detect"
+msgstr "自动检测"
+
 #: settings.c:70
 msgid "Version Update Check"
 msgstr "版本更新检查"

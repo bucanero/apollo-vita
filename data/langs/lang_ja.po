@@ -808,6 +808,10 @@ msgstr "セーブデータをソート"
 msgid "External Saves Source"
 msgstr "外部保存元"
 
+#: settings.c:34
+msgid "Auto-detect"
+msgstr "自動検出"
+
 #: settings.c:70
 msgid "Version Update Check"
 msgstr "更新の確認"

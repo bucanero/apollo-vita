@@ -808,6 +808,10 @@ msgstr "Ordina Salvataggi"
 msgid "External Saves Source"
 msgstr "Sorgente Salvataggi Esterni"
 
+#: settings.c:34
+msgid "Auto-detect"
+msgstr "Auto-rileva"
+
 #: settings.c:70
 msgid "Version Update Check"
 msgstr "Controllo Aggiornamenti Versione"

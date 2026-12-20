@@ -314,13 +314,19 @@ static void build_index(void)
 	// the system: Vita saves, ux0:pspemu PSP saves and cards, Flycast's VMUs
 	index_list(ReadUserList(USER_PATH_HDD), "System");
 
-	// the backup storage, as the USB saves menu shows it
-	snprintf(path, sizeof(path), USB_PATH, USER_STORAGE_DEV);
-	if (dir_exists(path) == SUCCESS)
+	// every backup storage device, as the External Saves menu lists it
+	const char* devs[MAX_BACKUP_DEVICES];
+	int devcount = get_backup_devices(devs);
+
+	for (int i = 0; i < devcount; i++)
 	{
 		char where[16];
 
-		snprintf(where, sizeof(where), "%s:", USER_STORAGE_DEV);
+		snprintf(path, sizeof(path), USB_PATH, devs[i]);
+		if (dir_exists(path) != SUCCESS)
+			continue;
+
+		snprintf(where, sizeof(where), "%s:", devs[i]);
 		index_list(ReadUsbList(path), where);
 	}
 

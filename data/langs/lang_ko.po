@@ -808,6 +808,10 @@ msgstr "세이브 정렬"
 msgid "External Saves Source"
 msgstr "외부 세이브 소스"
 
+#: settings.c:34
+msgid "Auto-detect"
+msgstr "자동 감지"
+
 #: settings.c:70
 msgid "Version Update Check"
 msgstr "버전 업데이트 확인"
